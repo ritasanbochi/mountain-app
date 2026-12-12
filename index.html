@@ -18,9 +18,21 @@
       --chip-text: #2b3a67;
     }
 
+    html,
+    body {
+      height: 100%;
+    }
+
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      /* フィルター欄の実際の高さを引いた残りを地図に渡す。
+         以前はフィルターを64pxと決め打ちしていたため、
+         折り返して高くなると地図が画面下へ押し出されていた。 */
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
     }
 
     #control {
@@ -28,15 +40,19 @@
       background: var(--panel-bg);
       font-size: 14px;
       border-bottom: 1px solid var(--line);
+      flex: 0 1 auto;
+      max-height: 55dvh;
+      overflow-y: auto;
     }
 
     #container {
       display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
     }
 
     #list {
       width: 320px;
-      max-height: calc(100vh - 64px);
       overflow-y: auto;
       background: var(--card);
       border-right: 1px solid var(--line);
@@ -46,7 +62,8 @@
 
     #map {
       flex: 1;
-      height: calc(100vh - 64px);
+      min-width: 0;
+      min-height: 0;
     }
 
     .row {
@@ -276,9 +293,9 @@
       /* コントロールパネルのアコーディオン化 */
       #control {
         transition: max-height 0.3s ease;
-        overflow: hidden;
-        max-height: 1000px;
-        /* 開いた状態（十分な高さ） */
+        overflow-y: auto;
+        max-height: 60dvh;
+        /* 開いた状態でも地図が必ず残る高さまで */
         position: relative;
         z-index: 2000;
         border-bottom: 1px solid #ccc;
@@ -289,6 +306,7 @@
       #control.collapsed {
         max-height: 48px;
         /* ヘッダーの高さ */
+        overflow: hidden;
         border-bottom: none;
         box-shadow: none;
       }
@@ -306,10 +324,9 @@
       }
 
       #map {
-        /* コントロール（可変）を除いた残り全て */
-        height: 100vh;
-        /* 実際にはflexで自動調整されるが、念のため */
+        /* コントロール（可変）を除いた残り全て。固定の高さは付けない */
         flex: 1;
+        min-height: 0;
       }
     }
   </style>
@@ -973,6 +990,10 @@
     slider.value = String(nearestTimeSlotIndexNow());
     timeLabel.textContent = timeLabels[Number(slider.value)];
     draw();
+
+    // レイアウト確定後と画面サイズ変更時に、Leafletへ実際の地図サイズを伝える
+    requestAnimationFrame(() => mapObj.invalidateSize());
+    window.addEventListener("resize", () => mapObj.invalidateSize());
   </script>
 </body>
 
