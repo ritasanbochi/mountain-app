@@ -2,6 +2,8 @@
 // Open-Meteo forecast -> 独自スコア (A/B/C)
 // ✅ localStorage は使わず、セッション内メモリキャッシュ（TTL=1時間）
 // 429対策: 429/5xx は指数バックオフでリトライ
+// 修正(2026-12-12): Open-Meteoの風速デフォルト単位はkm/hのため、
+//   wind_speed_unit=ms を指定してm/sで取得する（判定・表示の単位を一致させる）
 
 const OPEN_METEO_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 const TIMEZONE = "Asia/Tokyo";
@@ -42,14 +44,21 @@ function saveCache(lat, lng, data) {
   MEM_CACHE.set(cacheKey(lat, lng), { savedAt: Date.now(), data });
 }
 
-async function fetchOpenMeteo(lat, lng){
+async function fetchOpenMeteo(lat, lng, elev){
   const params = new URLSearchParams({
     latitude: String(lat),
     longitude: String(lng),
     hourly: "precipitation,wind_speed_10m,wind_gusts_10m,temperature_2m",
     forecast_days: "4",
-    timezone: TIMEZONE
+    timezone: TIMEZONE,
+    // 風速をm/sで取得する（未指定だとkm/hになる）
+    wind_speed_unit: "ms"
   });
+
+  // 標高が分かる山は、山頂標高で気温等を補正してもらう
+  if (elev != null && Number.isFinite(Number(elev))) {
+    params.set("elevation", String(elev));
+  }
 
   const url = `${OPEN_METEO_ENDPOINT}?${params.toString()}`;
 
@@ -139,12 +148,12 @@ function baselineBySeason(level, elev, month) {
 
 /**
  * スコア算出ロジック（設計書 §5, §6 準拠）
- * 
+ *
  * §5: 降水量による一次判定（絶対評価）
  *   >= 1.0mm/h → C（即中止検討）
  *   0.3～0.9mm/h → B（注意）
  *   < 0.3mm/h → 次の評価へ
- * 
+ *
  * §6: 風・突風・気温の補助評価（ペナルティ方式）
  *   各要素が基準値を大きく超過/低下 → ペナルティ+1
  *   ペナルティ合計: 0～1 → A、2以上 → B
@@ -193,7 +202,7 @@ export async function generateWeatherScore(name, lat, lng, level="中級", elev=
   const cached = loadCache(lat, lng);
   if (cached) return cached;
 
-  const { json } = await fetchOpenMeteo(lat, lng);
+  const { json } = await fetchOpenMeteo(lat, lng, elev);
   const hourly = json?.hourly;
   const weather = {};
   const detail = {};
