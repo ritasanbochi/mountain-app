@@ -233,7 +233,12 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
-      min-width: 300px;
+    }
+
+    @media (max-width: 480px) {
+      .wxScoreTable { font-size: 12px; }
+      .wxScoreTable th, .wxScoreTable td { padding: 6px 2px; }
+      .wxScoreTable th { font-size: 10px; }
     }
 
     .wxScoreTable th,
