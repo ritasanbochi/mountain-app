@@ -48,7 +48,7 @@ async function fetchOpenMeteo(lat, lng, elev){
   const params = new URLSearchParams({
     latitude: String(lat),
     longitude: String(lng),
-    hourly: "precipitation,wind_speed_10m,wind_gusts_10m,temperature_2m",
+    hourly: "precipitation,wind_speed_10m,wind_gusts_10m,temperature_2m,snowfall,snow_depth",
     forecast_days: "4",
     timezone: TIMEZONE,
     // 風速をm/sで取得する（未指定だとkm/hになる）
@@ -98,12 +98,17 @@ function pickAtHour(hourly, wantIso) {
   const w = hourly?.wind_speed_10m?.[i];
   const g = hourly?.wind_gusts_10m?.[i];
   const t = hourly?.temperature_2m?.[i];
+  const sf = hourly?.snowfall?.[i];   // cm（前1時間）
+  const sd = hourly?.snow_depth?.[i]; // m（モデル推定の積雪深）
 
+  const depthM = toNumber(sd);
   return {
     precip: toNumber(p),
     wind: toNumber(w),
     gust: toNumber(g),
-    temp: toNumber(t)
+    temp: toNumber(t),
+    snowfall: toNumber(sf),
+    snowDepthCm: depthM == null ? null : Math.round(depthM * 100)
   };
 }
 

@@ -734,6 +734,8 @@
             <td>${d?.wind ?? "—"}</td>
             <td>${d?.gust ?? "—"}</td>
             <td>${d?.temp ?? "—"}</td>
+            <td>${d?.snowfall ?? "—"}</td>
+            <td>${d?.snowDepthCm ?? "—"}</td>
           </tr>
         `;
       }).join("");
@@ -753,10 +755,12 @@
           <div class="p" style="margin-top:8px">詳細（${escapeHtml(dayLabel(dateOffset))} / 各時間帯）</div>
           <div class="wxTableWrap">
             <table class="wxScoreTable">
-              <tr><th>時間</th><th>降水(mm)</th><th>風(m/s)</th><th>突風(m/s)</th><th>気温(℃)</th></tr>
+              <tr><th>時間</th><th>降水(mm)</th><th>風(m/s)</th><th>突風(m/s)</th><th>気温(℃)</th><th>降雪(cm)</th><th>積雪(cm)</th></tr>
               ${detailRows}
             </table>
           </div>
+
+          <div class="p" style="color:var(--muted);font-size:12px">積雪はモデル推定値。実測・現地情報と合わせて判断してください。</div>
 
           ${scoreTableHtml(m)}
         </div>
